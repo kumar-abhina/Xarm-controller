@@ -9,8 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 import time
 import numpy as np
-from xarm_control import ArmController
-from xarm_control.hardware.hiwonder import HiwonderXArm
+from xarm_controller import ArmController, HiwonderXArm
 
 # ==================== Configuration ====================
 PORT = '/dev/ttyUSB0'  # Change to your port
@@ -22,7 +21,7 @@ print("=" * 50)
 
 print(f"\nConnecting to xArm on {PORT}...")
 hardware = HiwonderXArm(port=PORT)
-hardware.set_move_duration(400)  # Faster moves
+hardware._move_duration = 400  # Faster moves
 
 arm = ArmController(
     mode='hardware',

@@ -8,7 +8,7 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 import time
-from xarm_control import ArmController
+from xarm_controller import ArmController
 
 arm = ArmController(mode='sim')
 print(f"Visualizer: {arm.viz_url}\n")

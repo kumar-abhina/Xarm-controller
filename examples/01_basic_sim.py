@@ -8,7 +8,7 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 import time
-from xarm_control import ArmController
+from xarm_controller import ArmController
 
 # Create controller in simulation mode
 arm = ArmController(mode='sim')

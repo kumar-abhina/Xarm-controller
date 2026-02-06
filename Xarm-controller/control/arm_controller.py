@@ -1,13 +1,15 @@
 """
-Arm Controller - Main interface for controlling xArm
+Arm Controller - Main interface for controlling the xArm.
+
+Combines IK solving, trajectory generation, and hardware control.
 """
 import numpy as np
 import time
-from typing import Optional, List, Union, Tuple
+from typing import List, Optional, Tuple
 
 from ..core.robot_model import RobotModel
 from ..core.ik_solver import IKSolver
-from ..core.trajectory import TrajectoryGenerator, TrajectoryPoint
+from ..core.trajectory import TrajectoryGenerator
 from ..hardware.base import HardwareInterface
 from ..hardware.sim import SimulatedHardware
 from .gripper import GripperController
@@ -15,67 +17,49 @@ from .gripper import GripperController
 
 class ArmController:
     """
-    Main arm controller with IK, trajectory generation, and hardware control
+    High-level arm controller.
     
-    Example:
-        # Simulation mode
+    Usage:
+        # Simulation mode (default)
         arm = ArmController(mode='sim')
         
         # Hardware mode
-        arm = ArmController(mode='hardware', hardware=MyHardware())
-        
-        # Hardware with sim twin visualization
-        arm = ArmController(mode='hardware', hardware=MyHardware(), sim_twin=True)
+        from xarm_control.hardware.hiwonder import HiwonderXArm
+        arm = ArmController(mode='hardware', hardware=HiwonderXArm(port='COM3'))
         
         # Move to position
         arm.move_to(0.15, 0, 0.1)
-        arm.move_to(x=0.15, y=0, z=0.1)
-        arm.move_to([0.15, 0, 0.1])
         
         # Move relative
         arm.move_relative(dx=0.02)
-        
-        # Joint control
-        arm.move_joints([0, 0.5, -0.5, 0.3, 0])
-        
-        # Trajectory
-        arm.follow_trajectory(waypoints)
         
         # Gripper
         arm.gripper.open()
         arm.gripper.close()
     """
     
-    def __init__(self, 
-                 mode: str = 'sim',
-                 hardware: HardwareInterface = None,
-                 sim_twin: bool = False,
-                 urdf_path: str = None,
-                 auto_connect: bool = True):
+    def __init__(self, mode='sim', hardware=None, sim_twin=False, urdf_path=None, auto_connect=True):
         """
-        Initialize arm controller
-        
         Args:
             mode: 'sim' for simulation, 'hardware' for real robot
             hardware: HardwareInterface instance (required for hardware mode)
-            sim_twin: Enable visualization alongside hardware
-            urdf_path: Path to URDF file
-            auto_connect: Automatically connect to hardware
+            sim_twin: Show visualization alongside hardware
+            urdf_path: Path to URDF file (uses default if None)
+            auto_connect: Connect to hardware automatically
         """
         self.mode = mode
-        self.sim_twin = sim_twin
         
-        # Initialize model and IK
+        # Load robot model and create IK solver
         self.model = RobotModel(urdf_path)
         self.ik_solver = IKSolver(self.model)
         self.trajectory_gen = TrajectoryGenerator(self.model, self.ik_solver)
         
-        # Hardware setup
+        # Set up hardware
         if mode == 'sim':
             self.hardware = SimulatedHardware(n_joints=self.model.n_joints)
         elif mode == 'hardware':
             if hardware is None:
-                raise ValueError("Hardware interface required for hardware mode")
+                raise ValueError("Must provide hardware interface for hardware mode")
             self.hardware = hardware
         else:
             raise ValueError(f"Unknown mode: {mode}. Use 'sim' or 'hardware'")
@@ -86,28 +70,29 @@ class ArmController:
         # Visualization
         self._visualizer = None
         if sim_twin or mode == 'sim':
-            self._init_visualizer()
+            self._setup_visualizer()
         
         # Connect
         if auto_connect:
             self.connect()
     
-    def _init_visualizer(self):
-        """Initialize MeshCat visualizer"""
+    def _setup_visualizer(self):
+        """Initialize MeshCat visualizer."""
         try:
             from ..viz.visualizer import Visualizer
             self._visualizer = Visualizer(self.model.urdf_path)
             print(f"Visualizer: {self._visualizer.url}")
         except ImportError:
             print("Warning: meshcat not installed, visualization disabled")
-            self._visualizer = None
+    
+    # ==================== Connection ====================
     
     def connect(self) -> bool:
-        """Connect to hardware"""
+        """Connect to hardware."""
         return self.hardware.connect()
     
-    def disconnect(self) -> None:
-        """Disconnect from hardware"""
+    def disconnect(self):
+        """Disconnect from hardware."""
         self.hardware.disconnect()
     
     @property
@@ -117,39 +102,31 @@ class ArmController:
     # ==================== Position Queries ====================
     
     def get_joint_positions(self) -> np.ndarray:
-        """Get current joint positions"""
+        """Get current joint angles in radians."""
         return self.hardware.get_joint_positions()
     
     def get_ee_position(self) -> np.ndarray:
-        """Get current end effector position [x, y, z]"""
+        """Get current end-effector position [x, y, z]."""
         q = self.get_joint_positions()
         pos, _ = self.model.forward_kinematics(q)
         return pos
     
-    def get_ee_pose(self) -> Tuple[np.ndarray, np.ndarray]:
-        """Get current end effector pose (position, rotation)"""
-        q = self.get_joint_positions()
-        return self.model.forward_kinematics(q)
-    
     # ==================== Motion Commands ====================
     
-    def move_to(self, x: float = None, y: float = None, z: float = None,
-                position: np.ndarray = None,
-                speed: float = 1.0,
-                wait: bool = True) -> bool:
+    def move_to(self, x=None, y=None, z=None, position=None, speed=1.0, wait=True) -> bool:
         """
-        Move end effector to target position using IK
+        Move end-effector to target position.
         
         Args:
-            x, y, z: Target position components
-            position: Target position as array [x, y, z]
+            x, y, z: Target coordinates (use all three)
+            position: Alternative: [x, y, z] array
             speed: Movement speed (0.0 to 1.0)
             wait: Wait for motion to complete
             
         Returns:
-            success: Whether motion completed successfully
+            True if successful
         """
-        # Parse position
+        # Parse target position
         if position is not None:
             target = np.asarray(position).flatten()
         elif x is not None and y is not None and z is not None:
@@ -157,59 +134,48 @@ class ArmController:
         else:
             raise ValueError("Provide either position=[x,y,z] or x=, y=, z=")
         
-        # Get current joints for IK seed
-        q_current = self.get_joint_positions()
-        
         # Solve IK
+        q_current = self.get_joint_positions()
         q_target, success, error = self.ik_solver.solve(target, q_current)
         
         if not success and error > 0.01:
-            print(f"IK failed: error={error:.4f}m")
+            print(f"IK failed: error = {error:.4f} m")
             return False
         
         # Execute motion
         return self._execute_motion(q_target, speed, wait)
     
-    def move_relative(self, dx: float = 0, dy: float = 0, dz: float = 0,
-                      speed: float = 1.0, wait: bool = True) -> bool:
+    def move_relative(self, dx=0, dy=0, dz=0, speed=1.0, wait=True) -> bool:
         """
-        Move relative to current position
+        Move relative to current position.
         
         Args:
-            dx, dy, dz: Relative displacement in meters
-            speed: Movement speed
-            wait: Wait for completion
+            dx, dy, dz: Displacement in meters
         """
         current = self.get_ee_position()
         target = current + np.array([dx, dy, dz])
         return self.move_to(position=target, speed=speed, wait=wait)
     
-    def move_joints(self, positions: np.ndarray,
-                    speed: float = 1.0,
-                    wait: bool = True) -> bool:
+    def move_joints(self, positions, speed=1.0, wait=True) -> bool:
         """
-        Move to joint positions directly
+        Move directly to joint positions.
         
         Args:
-            positions: Target joint positions in radians
-            speed: Movement speed
-            wait: Wait for completion
+            positions: Target joint angles in radians
         """
         positions = np.asarray(positions).flatten()
         positions = self.model.clamp_joints(positions)
         return self._execute_motion(positions, speed, wait)
     
-    def home(self, speed: float = 0.5) -> bool:
-        """Move to home position (all joints zero)"""
+    def home(self, speed=0.5) -> bool:
+        """Move to home position (all joints at zero)."""
         return self.move_joints(np.zeros(self.model.n_joints), speed)
     
-    # ==================== Trajectory Execution ====================
+    # ==================== Trajectory Commands ====================
     
-    def follow_trajectory(self, waypoints: List[np.ndarray],
-                          durations: List[float] = None,
-                          speed: float = 1.0) -> bool:
+    def follow_trajectory(self, waypoints, durations=None, speed=1.0) -> bool:
         """
-        Follow trajectory through Cartesian waypoints
+        Follow a path through multiple waypoints.
         
         Args:
             waypoints: List of [x, y, z] positions
@@ -219,58 +185,48 @@ class ArmController:
         trajectory = self.trajectory_gen.waypoint_trajectory(waypoints, durations)
         return self._execute_trajectory(trajectory, speed)
     
-    def follow_linear(self, end_position: np.ndarray,
-                      duration: float = 1.0,
-                      speed: float = 1.0) -> bool:
+    def follow_linear(self, end_position, duration=1.0, speed=1.0) -> bool:
         """
-        Move in straight line to target position
+        Move in a straight line to target.
         
         Args:
             end_position: Target [x, y, z]
-            duration: Motion duration
-            speed: Speed multiplier
+            duration: Motion time in seconds
         """
         start = self.get_ee_position()
-        trajectory = self.trajectory_gen.linear_trajectory(
-            start, end_position, duration
-        )
+        trajectory = self.trajectory_gen.linear_trajectory(start, end_position, duration)
         return self._execute_trajectory(trajectory, speed)
     
-    def follow_circular(self, center: np.ndarray, radius: float,
-                        plane: str = 'xy', duration: float = 2.0) -> bool:
+    def follow_circular(self, center, radius, plane='xy', duration=2.0) -> bool:
         """
-        Execute circular motion
+        Execute circular motion.
         
         Args:
             center: Circle center [x, y, z]
-            radius: Circle radius
+            radius: Circle radius in meters
             plane: 'xy', 'xz', or 'yz'
-            duration: Total time
         """
-        trajectory = self.trajectory_gen.circular_trajectory(
-            center, radius, plane, duration=duration
-        )
+        trajectory = self.trajectory_gen.circular_trajectory(center, radius, plane, duration=duration)
         return self._execute_trajectory(trajectory, 1.0)
     
-    # ==================== Internal Methods ====================
+    # ==================== Internal ====================
     
-    def _execute_motion(self, q_target: np.ndarray,
-                        speed: float, wait: bool) -> bool:
-        """Execute motion to target joint positions"""
+    def _execute_motion(self, q_target, speed, wait) -> bool:
+        """Send joint command and optionally wait."""
         success = self.hardware.set_joint_positions(q_target, speed)
         
+        # Update visualization
         if self._visualizer:
             self._visualizer.display(q_target)
         
+        # Wait for motion
         if wait:
-            # Simple wait - could be improved with actual motion monitoring
             time.sleep(0.5 / speed)
         
         return success
     
-    def _execute_trajectory(self, trajectory: List[TrajectoryPoint],
-                            speed: float = 1.0) -> bool:
-        """Execute a trajectory"""
+    def _execute_trajectory(self, trajectory, speed=1.0) -> bool:
+        """Execute a list of trajectory points."""
         if not trajectory:
             return True
         
@@ -280,7 +236,7 @@ class ArmController:
             if self._visualizer:
                 self._visualizer.display(point.position)
             
-            # Wait for next point
+            # Wait until next point
             if i < len(trajectory) - 1:
                 dt = (trajectory[i+1].time - point.time) / speed
                 time.sleep(max(0.01, dt))
@@ -289,21 +245,36 @@ class ArmController:
     
     # ==================== Visualization ====================
     
-    def show(self) -> None:
-        """Update visualization with current state"""
+    def show(self):
+        """Update visualization with current state."""
         if self._visualizer:
             q = self.get_joint_positions()
             self._visualizer.display(q)
     
-    def add_marker(self, name: str, position: List[float],
-                   color: List[float] = [0, 1, 0]) -> None:
-        """Add visualization marker"""
-        if self._visualizer:
-            self._visualizer.add_marker(name, position, color)
-    
     @property
     def viz_url(self) -> Optional[str]:
-        """Get visualizer URL"""
+        """Get visualizer URL."""
+        return self._visualizer.url if self._visualizer else None
+    
+    def add_marker(self, name: str, position, color=[0, 1, 0], radius=0.01):
+        """
+        Add a sphere marker to the visualization.
+        
+        Args:
+            name: Unique name for the marker
+            position: [x, y, z] position in meters
+            color: [r, g, b] color (0-1 range)
+            radius: Sphere radius in meters
+        """
         if self._visualizer:
-            return self._visualizer.url
-        return None
+            self._visualizer.add_marker(name, position, color, radius)
+    
+    def remove_marker(self, name: str):
+        """Remove a marker by name."""
+        if self._visualizer:
+            self._visualizer.remove_marker(name)
+    
+    def clear_markers(self):
+        """Remove all markers from visualization."""
+        if self._visualizer:
+            self._visualizer.clear_markers()

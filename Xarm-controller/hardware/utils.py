@@ -1,59 +1,21 @@
 """
-Hardware Utilities
+Hardware Utilities - Port detection and connection helpers.
 """
-import sys
 from typing import List, Optional
 
 
 def list_serial_ports() -> List[str]:
-    """
-    List available serial ports
-    
-    Returns:
-        List of port names
-    """
+    """Get list of available serial port names."""
     try:
         import serial.tools.list_ports
-        ports = serial.tools.list_ports.comports()
-        return [p.device for p in ports]
+        return [p.device for p in serial.tools.list_ports.comports()]
     except ImportError:
         print("pyserial not installed")
         return []
 
 
-def find_xarm_port() -> Optional[str]:
-    """
-    Try to find xArm serial port automatically
-    
-    Returns:
-        Port name if found, None otherwise
-    """
-    try:
-        import serial.tools.list_ports
-        ports = serial.tools.list_ports.comports()
-        
-        for port in ports:
-            # Check for common xArm identifiers
-            desc = (port.description or '').lower()
-            hwid = (port.hwid or '').lower()
-            
-            if any(x in desc for x in ['ch340', 'usb serial', 'uart']):
-                return port.device
-            if any(x in hwid for x in ['1a86:7523', '0483:5750']):
-                return port.device
-        
-        # Fallback: return first USB serial port
-        for port in ports:
-            if 'usb' in port.device.lower() or 'acm' in port.device.lower():
-                return port.device
-        
-        return None
-    except ImportError:
-        return None
-
-
 def print_ports():
-    """Print all available serial ports with details"""
+    """Print all serial ports with details."""
     try:
         import serial.tools.list_ports
         ports = list(serial.tools.list_ports.comports())
@@ -72,13 +34,41 @@ def print_ports():
         print("pyserial not installed. Run: pip install pyserial")
 
 
+def find_xarm_port() -> Optional[str]:
+    """
+    Try to auto-detect the xArm serial port.
+    
+    Returns:
+        Port name if found, None otherwise
+    """
+    try:
+        import serial.tools.list_ports
+        ports = serial.tools.list_ports.comports()
+        
+        for port in ports:
+            desc = (port.description or '').lower()
+            hwid = (port.hwid or '').lower()
+            
+            # Look for common xArm USB identifiers
+            if any(x in desc for x in ['ch340', 'usb serial', 'uart']):
+                return port.device
+            if any(x in hwid for x in ['1a86:7523', '0483:5750']):
+                return port.device
+        
+        # Fallback: first USB serial port
+        for port in ports:
+            if 'usb' in port.device.lower() or 'acm' in port.device.lower():
+                return port.device
+        
+        return None
+    except ImportError:
+        return None
+
+
 def test_connection(port: str) -> bool:
     """
-    Test if xArm is connected on given port
+    Test if xArm is connected on the given port.
     
-    Args:
-        port: Serial port to test
-        
     Returns:
         True if xArm responds
     """
@@ -100,14 +90,13 @@ def test_connection(port: str) -> bool:
 
 def auto_connect():
     """
-    Automatically find and connect to xArm
+    Find and connect to xArm automatically.
     
     Returns:
-        HiwonderXArm instance if found, None otherwise
+        HiwonderXArm instance if successful, None otherwise
     """
     from .hiwonder import HiwonderXArm
     
-    # Try to find port
     port = find_xarm_port()
     
     if port is None:
@@ -127,6 +116,7 @@ def auto_connect():
         return None
 
 
+# Run as script: python -m xarm_control.hardware.utils
 if __name__ == "__main__":
     print("=== Serial Port Scanner ===\n")
     print_ports()

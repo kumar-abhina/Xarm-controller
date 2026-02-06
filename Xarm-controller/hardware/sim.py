@@ -1,48 +1,48 @@
 """
-Simulated Hardware - For testing without real robot
+Simulated Hardware - For testing without a real robot.
 """
 import numpy as np
 import time
-from typing import Optional
-
 from .base import HardwareInterface
 
 
 class SimulatedHardware(HardwareInterface):
     """
-    Simulated hardware interface for testing
+    Fake hardware for testing.
     
-    Example:
+    Stores joint positions in memory and pretends to be a real robot.
+    
+    Usage:
         hw = SimulatedHardware()
         hw.connect()
         hw.set_joint_positions([0.1, 0.2, 0.3, 0.4, 0.5])
         print(hw.get_joint_positions())
     """
     
-    def __init__(self, n_joints: int = 5, latency: float = 0.0):
+    def __init__(self, n_joints=5, latency=0.0):
         """
-        Initialize simulated hardware
-        
         Args:
-            n_joints: Number of joints
-            latency: Simulated command latency (seconds)
+            n_joints: Number of joints to simulate
+            latency: Fake delay for commands (seconds)
         """
         self._n_joints = n_joints
         self._latency = latency
         self._connected = False
+        
+        # Internal state
         self._joint_positions = np.zeros(n_joints)
-        self._gripper_position = 1.0  # Open
-        self._joint_limits = {
-            'lower': np.array([-2.0, -1.58, -2.0, -1.8, -2.0]),
-            'upper': np.array([2.0, 1.58, 2.0, 2.0, 2.0])
-        }
+        self._gripper_position = 1.0  # Start open
+        
+        # Joint limits
+        self._joint_min = np.full(n_joints, -2.0)
+        self._joint_max = np.full(n_joints, 2.0)
     
     def connect(self) -> bool:
         self._connected = True
         print("[SimHardware] Connected")
         return True
     
-    def disconnect(self) -> None:
+    def disconnect(self):
         self._connected = False
         print("[SimHardware] Disconnected")
     
@@ -59,18 +59,13 @@ class SimulatedHardware(HardwareInterface):
             raise RuntimeError("Not connected")
         
         positions = np.asarray(positions).flatten()
-        
         if len(positions) != self._n_joints:
             raise ValueError(f"Expected {self._n_joints} joints, got {len(positions)}")
         
         # Clamp to limits
-        positions = np.clip(
-            positions,
-            self._joint_limits['lower'],
-            self._joint_limits['upper']
-        )
+        positions = np.clip(positions, self._joint_min, self._joint_max)
         
-        # Simulate latency
+        # Simulate delay
         if self._latency > 0:
             time.sleep(self._latency)
         

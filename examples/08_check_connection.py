@@ -7,7 +7,7 @@ This script shows how to detect and test xArm connection.
 import sys
 sys.path.insert(0, '..')
 
-from xarm_control.hardware import (
+from xarm_controller.hardware import (
     print_ports,
     find_xarm_port,
     test_connection,

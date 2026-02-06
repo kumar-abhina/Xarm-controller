@@ -1,17 +1,14 @@
 """
-Gripper Controller
+Gripper Controller - Simple interface for gripper control.
 """
-import numpy as np
-from typing import Optional
-
 from ..hardware.base import HardwareInterface
 
 
 class GripperController:
     """
-    Gripper control interface
+    Controls the robot gripper.
     
-    Example:
+    Usage:
         gripper = GripperController(hardware)
         gripper.open()
         gripper.close()
@@ -22,30 +19,32 @@ class GripperController:
         self.hardware = hardware
     
     def open(self) -> bool:
-        """Open gripper fully"""
+        """Open the gripper fully."""
         return self.hardware.open_gripper()
     
     def close(self) -> bool:
-        """Close gripper fully"""
+        """Close the gripper fully."""
         return self.hardware.close_gripper()
     
     def set(self, position: float) -> bool:
         """
-        Set gripper position
+        Set gripper position.
         
         Args:
-            position: 0.0 (closed) to 1.0 (open)
+            position: 0.0 = closed, 1.0 = open
         """
         return self.hardware.set_gripper_position(position)
     
     def get(self) -> float:
-        """Get current gripper position"""
+        """Get current gripper position (0.0 to 1.0)."""
         return self.hardware.get_gripper_position()
     
     @property
     def is_open(self) -> bool:
+        """Check if gripper is fully open."""
         return self.get() > 0.9
     
     @property
     def is_closed(self) -> bool:
+        """Check if gripper is fully closed."""
         return self.get() < 0.1
