@@ -21,7 +21,7 @@ setup(
     
     packages=find_packages(),
     package_data={
-        'xarm_control': ['../urdf/*.urdf'],
+        'xarm_controller': ['../urdf/*.urdf', '../urdf/meshes/*'],
     },
     include_package_data=True,
     

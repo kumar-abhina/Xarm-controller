@@ -45,4 +45,4 @@ Repository = "https://github.com/kumar-abhina/Xarm-controller"
 where = ["."]
 
 [tool.setuptools.package-data]
-xarm_controller = ["../urdf/*.urdf"]
+xarm_controller = ["../urdf/*.urdf", "../urdf/meshes/*"]

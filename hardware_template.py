@@ -8,8 +8,8 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 import numpy as np
-from xarm_control.hardware.base import HardwareInterface
-from xarm_control import ArmController
+from xarm_controller.hardware.base import HardwareInterface
+from xarm_controller import ArmController
 
 
 class MyHardware(HardwareInterface):

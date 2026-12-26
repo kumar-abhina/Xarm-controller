@@ -2,6 +2,10 @@
 
 Easy-to-use IK control for xArm with simulation and hardware support.
 
+![The arm in the simulation, upright and bent](docs/xarm_simulation.png)
+
+The arm is a Hiwonder xArm1S. The simulation shows the arm without the gripper fingers.
+
 ## Installation
 
 ### Prerequisites
@@ -289,7 +293,8 @@ xarm_controller/
 │   └── viz/
 │       └── visualizer.py     # MeshCat visualization
 ├── urdf/
-│   └── xarm.urdf
+│   ├── xarm.urdf
+│   └── meshes/               # 3D files of the arm
 ├── examples/
 ├── setup.py
 ├── pyproject.toml
@@ -329,3 +334,5 @@ pip install meshcat
 ## License
 
 MIT
+
+The 3D files in `urdf/meshes` come from [nuro-arm](https://github.com/dmklee/nuro-arm) by David M. Klee, also under the MIT License. See [urdf/meshes](urdf/meshes/README.md).

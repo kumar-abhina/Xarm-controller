@@ -116,7 +116,7 @@ def auto_connect():
         return None
 
 
-# Run as script: python -m xarm_control.hardware.utils
+# Run as script: python -m xarm_controller.hardware.utils
 if __name__ == "__main__":
     print("=== Serial Port Scanner ===\n")
     print_ports()

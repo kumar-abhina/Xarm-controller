@@ -24,7 +24,7 @@ class ArmController:
         arm = ArmController(mode='sim')
         
         # Hardware mode
-        from xarm_control.hardware.hiwonder import HiwonderXArm
+        from xarm_controller.hardware.hiwonder import HiwonderXArm
         arm = ArmController(mode='hardware', hardware=HiwonderXArm(port='COM3'))
         
         # Move to position

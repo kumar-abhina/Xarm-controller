@@ -11,7 +11,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="/home/alex_ros2/ros2_ws/src/xarm_learning/assets/meshes/base.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="meshes/base.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="blue">
         <color rgba="0.2 0.4 0.8 1.0"/>
@@ -28,7 +28,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 3.14159"/>
       <geometry>
-        <mesh filename="/home/alex_ros2/ros2_ws/src/xarm_learning/assets/meshes/swivel.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="meshes/swivel.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="orange">
         <color rgba="1.0 0.5 0.0 1.0"/>
@@ -45,7 +45,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="/home/alex_ros2/ros2_ws/src/xarm_learning/assets/meshes/upperarm.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="meshes/upperarm.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="white">
         <color rgba="0.9 0.9 0.9 1.0"/>
@@ -62,7 +62,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="/home/alex_ros2/ros2_ws/src/xarm_learning/assets/meshes/forearm.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="meshes/forearm.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="blue">
         <color rgba="0.2 0.4 0.8 1.0"/>
@@ -79,7 +79,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 3.14159"/>
       <geometry>
-        <mesh filename="/home/alex_ros2/ros2_ws/src/xarm_learning/assets/meshes/wrist.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="meshes/wrist.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="orange">
         <color rgba="1.0 0.5 0.0 1.0"/>
@@ -96,7 +96,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 3.14159"/>
       <geometry>
-        <mesh filename="/home/alex_ros2/ros2_ws/src/xarm_learning/assets/meshes/hand.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="meshes/hand.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="black">
         <color rgba="0.2 0.2 0.2 0.9"/>

@@ -9,8 +9,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 import time
 import numpy as np
-from xarm_control import ArmController
-from xarm_control.hardware.hiwonder import HiwonderXArm
+from xarm_controller import ArmController
+from xarm_controller.hardware.hiwonder import HiwonderXArm
 
 
 def main():
